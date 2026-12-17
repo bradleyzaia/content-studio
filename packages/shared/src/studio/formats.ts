@@ -7,7 +7,7 @@ import { unified } from "unified";
 import { joinFrontmatter, patchFrontmatter, splitFrontmatter } from "./frontmatter.ts";
 import { countMarkdownWords, STUDIO_VAULT_PATHS } from "./vault.ts";
 
-export const PIECE_FILES = { essay: "index.md", thread: "thread.md", script: "script.md" } as const;
+const PIECE_FILES = { essay: "index.md", thread: "thread.md", script: "script.md" } as const;
 export type PieceFile = keyof typeof PIECE_FILES;
 
 export function pieceFilePath(slug: string, file: PieceFile): string {
