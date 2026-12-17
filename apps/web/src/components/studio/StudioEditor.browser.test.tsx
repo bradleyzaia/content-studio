@@ -31,6 +31,17 @@ describe("StudioEditor", () => {
         `A **bold** start.\n\n${TABLE}\n\n- [ ] ship it today\n`,
       ),
     );
+
+    await userEvent.keyboard(
+      "{Enter}{Enter}{Tab}one{Enter}{Tab}two{Enter}{Shift>}{Tab}{Tab}{/Shift}three",
+    );
+
+    await expect.element(editor).toHaveFocus();
+    await vi.waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith(
+        `A **bold** start.\n\n${TABLE}\n\n- [ ] ship it today\n\n- one\n  - two\n\nthree\n`,
+      ),
+    );
   });
 
   it("loads an outside edit and hands a highlighted passage to the agent", async () => {
