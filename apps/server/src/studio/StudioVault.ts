@@ -161,6 +161,7 @@ const make = Effect.gen(function* () {
       primaryFormat: meta.primaryFormat,
       channels: meta.channels,
       pillar: meta.pillar,
+      folder: meta.folder,
       scheduledAt: meta.scheduledAt,
       publishedUrls: textList(data.publishedUrls),
       files,

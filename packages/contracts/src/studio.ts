@@ -50,6 +50,8 @@ export const StudioPieceSummary = Schema.Struct({
   primaryFormat: StudioPieceFormat,
   channels: Schema.Array(Schema.String),
   pillar: Schema.NullOr(Schema.String),
+  /** Where it is filed in the list of drafts: folder names joined by `/`. */
+  folder: Schema.NullOr(Schema.String),
   scheduledAt: Schema.NullOr(Schema.String),
   publishedUrls: Schema.Array(Schema.String),
   /** Which of its forms have been written. */
