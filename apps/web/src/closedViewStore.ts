@@ -119,6 +119,10 @@ const isClosedViewEntry = (entry: unknown): entry is ClosedViewEntry => {
         typeof surface.runId === "string" &&
         typeof surface.title === "string"
       );
+    case "studio":
+      return (
+        typeof surface.relativePath === "string" && surface.id === `studio:${surface.relativePath}`
+      );
     default:
       return false;
   }

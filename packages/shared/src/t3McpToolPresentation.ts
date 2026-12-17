@@ -97,7 +97,8 @@ export type T3McpToolSummaryAction =
   | "html-render"
   | "send-to-user"
   | "feedback"
-  | "tool-search";
+  | "tool-search"
+  | "studio";
 
 export interface T3McpToolDefinition {
   readonly displayName: string;
@@ -449,6 +450,14 @@ const T3_MCP_TOOL_DEFINITIONS = {
   t3_environment_preferences_update: tool(
     ["Update", "Updating", "Updated", "environment preferences"],
     "environment-update",
+  ),
+  studio_list_pieces: tool(["List", "Listing", "Listed", "Studio pieces"], "studio"),
+  studio_create_piece: tool(["Start", "Starting", "Started", "a Studio piece"], "studio"),
+  studio_repurpose: tool(["Repurpose", "Repurposing", "Repurposed", "a Studio piece"], "studio"),
+  studio_publish: tool(["Publish", "Publishing", "Published", "a Studio piece"], "studio"),
+  studio_connect: tool(
+    ["Connect", "Connecting", "Connected", "a Studio publishing channel"],
+    "studio",
   ),
   t3_theme_read: tool(["Read", "Reading", "Read", "themes"], "theme-read"),
   t3_theme_set: tool(["Set", "Setting", "Set", "the theme"], "theme-set"),

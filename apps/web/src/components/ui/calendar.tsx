@@ -1,4 +1,4 @@
-import { DayPicker } from "@daypicker/react";
+import { DayPicker, type Matcher } from "@daypicker/react";
 import { ChevronLeftIcon, ChevronRightIcon, ChevronsUpDownIcon } from "lucide-react";
 import type * as React from "react";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
@@ -6,6 +6,10 @@ import { cn } from "~/lib/utils";
 
 const buttonClassNames =
   "relative flex size-(--cell-size) text-base sm:text-sm items-center justify-center rounded-lg text-foreground not-in-data-selected:hover:bg-accent disabled:pointer-events-none disabled:opacity-64 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+
+const markedDayClassNames = {
+  marked: "*:font-semibold *:underline *:decoration-current/40 *:decoration-2 *:underline-offset-4",
+};
 
 const defaultComponents = {
   Chevron: ({
@@ -70,8 +74,14 @@ export function Calendar({
   labels: userLabels,
   mode = "single",
   timeZone,
+  marked,
+  modifiers,
+  modifiersClassNames,
   ...props
-}: React.ComponentProps<typeof DayPicker>): React.ReactElement {
+}: React.ComponentProps<typeof DayPicker> & {
+  /** Days that hold something, such as a journal entry. They are drawn heavier and underlined. */
+  readonly marked?: Matcher | Matcher[] | undefined;
+}): React.ReactElement {
   const localized = localizedFormatters(useFormattingLocale(), timeZone);
   const defaultClassNames = {
     button_next: buttonClassNames,
@@ -133,6 +143,12 @@ export function Calendar({
     mode,
     showOutsideDays,
     timeZone,
+    modifiers: marked === undefined ? modifiers : { ...modifiers, marked },
+    modifiersClassNames:
+      marked === undefined
+        ? modifiersClassNames
+        : // oxlint-disable-next-line shadcn/no-unknown-classes -- "marked" is the day modifier's name, not a class
+          { ...modifiersClassNames, ...markedDayClassNames },
     ...props,
   };
 
