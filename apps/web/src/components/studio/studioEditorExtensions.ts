@@ -87,6 +87,36 @@ const StudioCurrentBlock = Extension.create({
   ],
 });
 
+/**
+ * Tab starts a bullet from a plain line and nests a list item under the one above it. It never
+ * leaves the page; Shift+Tab, which the list items handle, is the way back out.
+ */
+const StudioTabLists = Extension.create({
+  name: "studioTabLists",
+  // Ahead of the list items' own Tab, which lets the key through when an item cannot nest.
+  priority: 200,
+  addKeyboardShortcuts: () => ({
+    Tab: ({ editor }) => {
+      const { $from } = editor.state.selection;
+      for (let depth = $from.depth; depth > 0; depth -= 1) {
+        const { name } = $from.node(depth).type;
+        if (name === "listItem" || name === "taskItem") {
+          editor.commands.sinkListItem(name);
+          return true;
+        }
+      }
+      if ($from.parent.type.spec.code === true) {
+        return editor.commands.command(({ tr }) => {
+          tr.insertText("  ");
+          return true;
+        });
+      }
+      if ($from.parent.type.name === "paragraph") editor.commands.toggleBulletList();
+      return true;
+    },
+  }),
+});
+
 export const STUDIO_EDITOR_EXTENSIONS = [
   StarterKit.configure({
     // Markdown has no underline, so it could not be saved.
@@ -99,4 +129,5 @@ export const STUDIO_EDITOR_EXTENSIONS = [
   RawMarkdownInline,
   StudioImage,
   StudioCurrentBlock,
+  StudioTabLists,
 ];
