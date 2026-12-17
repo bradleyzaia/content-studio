@@ -18,6 +18,7 @@ import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import { registerCommands } from "~/shortcuts/dispatcher";
 import { useProjects } from "~/state/entities";
 
+import { useEnvironmentLookups } from "../CommandPaletteLookups";
 import { Button } from "../ui/button";
 import {
   Empty,
@@ -78,6 +79,7 @@ export function StudioPage() {
   const navigate = useNavigate();
   const gt = useGT();
   const projects = useProjects().filter((project) => project.isScratch !== true);
+  const { projectEnvironmentLocationById } = useEnvironmentLookups();
   const lastProjectKey = useStudioPreferencesStore((store) => store.lastProjectKey);
   const setLastProjectKey = useStudioPreferencesStore((store) => store.setLastProjectKey);
   const project =
@@ -127,11 +129,27 @@ export function StudioPage() {
                 <SelectValue>{project.title}</SelectValue>
               </SelectTrigger>
               <SelectPopup>
-                {projects.map((candidate) => (
-                  <SelectItem key={projectKey(candidate)} value={projectKey(candidate)}>
-                    {candidate.title}
-                  </SelectItem>
-                ))}
+                {projects.map((candidate) => {
+                  const namesakes = projects.filter(
+                    (other) => other !== candidate && other.title === candidate.title,
+                  );
+                  const machine = namesakes.some(
+                    (other) => other.environmentId !== candidate.environmentId,
+                  )
+                    ? projectEnvironmentLocationById.get(candidate.environmentId)?.label
+                    : undefined;
+                  return (
+                    <SelectItem key={projectKey(candidate)} value={projectKey(candidate)}>
+                      {candidate.title}
+                      {namesakes.length > 0 ? (
+                        <span className="ms-2 text-xs text-muted-foreground">
+                          {machine === undefined ? null : `${machine} · `}
+                          {candidate.workspaceRoot}
+                        </span>
+                      ) : null}
+                    </SelectItem>
+                  );
+                })}
               </SelectPopup>
             </Select>
           ) : null}
