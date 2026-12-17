@@ -117,6 +117,14 @@ const StudioTabLists = Extension.create({
   }),
 });
 
+/** Strikethrough on the chord word processors use, beside the editor's own Mod+Shift+S. */
+const StudioStrikeChord = Extension.create({
+  name: "studioStrikeChord",
+  addKeyboardShortcuts: () => ({
+    "Mod-Shift-x": ({ editor }) => editor.commands.toggleStrike(),
+  }),
+});
+
 export const STUDIO_EDITOR_EXTENSIONS = [
   StarterKit.configure({
     // Markdown has no underline, so it could not be saved.
@@ -130,4 +138,5 @@ export const STUDIO_EDITOR_EXTENSIONS = [
   StudioImage,
   StudioCurrentBlock,
   StudioTabLists,
+  StudioStrikeChord,
 ];

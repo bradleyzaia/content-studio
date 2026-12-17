@@ -21,6 +21,7 @@ import {
 import { getLocalStorageItem, removeLocalStorageItem } from "../hooks/useLocalStorage";
 import {
   isRichTextBoldShortcut,
+  isRichTextFormattingShortcut,
   isSidebarToggleShortcut,
   resolveShortcutCommand,
   shortcutLabelForCommand,
@@ -351,6 +352,15 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
       ) {
         // The rich-text composer claims Mod+B only to bold selected text;
         // the toggle stays available everywhere else.
+        return;
+      }
+      if (
+        isRichTextFormattingShortcut(event) &&
+        event.target instanceof HTMLElement &&
+        event.target.closest("[data-studio-editor]")
+      ) {
+        // A page being written keeps its mark chords even with nothing selected,
+        // so Mod+B can start bold text.
         return;
       }
       if (
