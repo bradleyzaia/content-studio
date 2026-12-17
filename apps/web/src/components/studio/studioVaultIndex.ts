@@ -1,4 +1,8 @@
-import { STUDIO_VAULT_PATHS, type TalkModeMeta } from "@t3tools/shared/studio/vault";
+import {
+  readVaultFolders,
+  STUDIO_VAULT_PATHS,
+  type TalkModeMeta,
+} from "@t3tools/shared/studio/vault";
 import { useSyncExternalStore } from "react";
 
 import {
@@ -16,6 +20,8 @@ export interface StudioVaultIndexState {
   readonly status: "loading" | "missing" | "unavailable" | "ready";
   /** Newest first. */
   readonly pieces: ReadonlyArray<VaultPiece>;
+  /** The folders drafts are filed in, in the writer's order. */
+  readonly folders: ReadonlyArray<string>;
   /** Day keys that have an entry, newest first. */
   readonly journalDays: ReadonlyArray<string>;
   readonly talkModes: ReadonlyArray<TalkModeMeta>;
@@ -23,7 +29,7 @@ export interface StudioVaultIndexState {
   readonly maps: ReadonlyArray<string>;
 }
 
-const EMPTY = { pieces: [], journalDays: [], talkModes: [], maps: [] } as const;
+const EMPTY = { pieces: [], folders: [], journalDays: [], talkModes: [], maps: [] } as const;
 const LOADING: StudioVaultIndexState = { status: "loading", ...EMPTY };
 
 /** A piece's id starts with the day it was made, so ids order pieces by age. */
@@ -76,6 +82,7 @@ class StudioVaultIndex {
     this.set({
       status: "ready",
       pieces: pieces.toSorted(byNewest),
+      folders: readVaultFolders(config.contents),
       journalDays,
       talkModes,
       maps,

@@ -15,14 +15,18 @@ import {
 import { joinFrontmatter, patchFrontmatter, splitFrontmatter } from "./frontmatter.ts";
 import {
   countWords,
+  folderTree,
   journalDateKeyFromPath,
   journalEntryPath,
+  movedFolderPath,
   newPieceSource,
   pieceSlugFromPath,
   readJournalMeta,
   readPieceMeta,
+  readVaultFolders,
   slugifyTitle,
   uniqueSlug,
+  writeVaultFolders,
 } from "./vault.ts";
 
 describe("studio frontmatter", () => {
@@ -92,7 +96,36 @@ describe("studio vault", () => {
       sourceJournal: "content/journal/2026/12/2026-12-16.md",
       sourceMap: null,
       threadId: null,
+      folder: null,
     });
+  });
+
+  it("files pieces in folders that survive a rename and a delete", () => {
+    const pieces = [
+      { slug: "a", folder: null },
+      { slug: "b", folder: "Marketing/Launch" },
+      { slug: "c", folder: "Notes" },
+    ];
+    const config = writeVaultFolders('{"version":1}', ["Marketing", "Marketing/Launch", "Empty"]);
+    expect(JSON.parse(config)).toEqual({
+      version: 1,
+      folders: ["Marketing", "Marketing/Launch", "Empty"],
+    });
+    const tree = folderTree(readVaultFolders(config), pieces, (piece) => piece.folder);
+    expect(tree.pieces.map((piece) => piece.slug)).toEqual(["a"]);
+    expect(tree.folders.map((folder) => folder.path)).toEqual(["Marketing", "Empty", "Notes"]);
+    expect(tree.folders[0]?.folders[0]).toEqual({
+      path: "Marketing/Launch",
+      folders: [],
+      pieces: [pieces[1]],
+    });
+
+    expect(readPieceMeta({ folder: " Marketing / Launch /" }, "x").folder).toBe("Marketing/Launch");
+    expect(movedFolderPath("Marketing/Launch", "Marketing", "Growth")).toBe("Growth/Launch");
+    expect(movedFolderPath("Marketing/Launch", "Marketing/Launch", "Marketing")).toBe("Marketing");
+    expect(movedFolderPath("Marketing/Launch", "Marketing", null)).toBe("Launch");
+    expect(movedFolderPath("Marketing", "Marketing", null)).toBeNull();
+    expect(movedFolderPath("Marketing2", "Marketing", "Growth")).toBe("Marketing2");
   });
 
   it("ignores frontmatter values outside what Studio writes", () => {

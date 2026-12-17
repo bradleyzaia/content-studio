@@ -258,10 +258,14 @@ function StudioWorkspace(props: {
     setBusy(null);
   };
 
-  const newDraft = async () => {
+  const newDraft = async (folder: string | null = null) => {
     if (busy !== null) return;
     setBusy("draft");
-    const created = await createPiece(vault, { title: "", dateKey: today });
+    const created = await createPiece(vault, {
+      title: "",
+      dateKey: today,
+      ...(folder === null ? {} : { folder }),
+    });
     setBusy(null);
     if ("failure" in created) {
       reportFailure(gt`Could not start a draft`, created.failure);
@@ -471,6 +475,7 @@ function StudioWorkspace(props: {
       vault={vault}
       project={project}
       pieces={index.pieces}
+      folders={index.folders}
       slug={slug}
       format={props.format ?? "essay"}
       browsing={browsing}
@@ -486,7 +491,7 @@ function StudioWorkspace(props: {
           props.onOpen({ piece: slug, ...(next === "essay" ? {} : { format: next }) });
         }
       }}
-      onNewDraft={() => void newDraft()}
+      onNewDraft={(folder) => void newDraft(folder)}
     />
   );
 }

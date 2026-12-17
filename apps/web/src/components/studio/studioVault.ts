@@ -24,6 +24,7 @@ import {
   type TalkModeMeta,
   uniqueSlug,
   vaultScaffold,
+  writeVaultFolders,
 } from "@t3tools/shared/studio/vault";
 import type { M } from "gt-react";
 
@@ -125,6 +126,21 @@ export async function listJournalDays(vault: StudioVaultRef): Promise<ReadonlyAr
     .toSorted((left, right) => right.localeCompare(left));
 }
 
+/** Replaces the folders `studio.json` lists and keeps everything else in it. */
+export async function saveVaultFolders(
+  vault: StudioVaultRef,
+  folders: ReadonlyArray<string>,
+): Promise<AtomCommandResult<unknown, unknown> | null> {
+  const config = await readVaultFile(vault, STUDIO_VAULT_PATHS.config);
+  if (config._tag === "failed") return config.result;
+  const written = await writeVaultFile(
+    vault,
+    STUDIO_VAULT_PATHS.config,
+    writeVaultFolders(config._tag === "found" ? config.contents : "", folders),
+  );
+  return written._tag === "Success" ? null : written;
+}
+
 export interface VaultPiece {
   readonly slug: string;
   readonly path: string;
@@ -186,6 +202,7 @@ export interface CreatePieceInput {
   readonly body?: string;
   readonly status?: PieceStatus;
   readonly sourceJournal?: string;
+  readonly folder?: string;
 }
 
 export async function createPiece(
@@ -206,6 +223,7 @@ export async function createPiece(
       ...(input.body === undefined ? {} : { body: input.body }),
       ...(input.status === undefined ? {} : { status: input.status }),
       ...(input.sourceJournal === undefined ? {} : { sourceJournal: input.sourceJournal }),
+      ...(input.folder === undefined ? {} : { folder: input.folder }),
     }),
   );
   return written._tag === "Success" ? { path } : { failure: written };

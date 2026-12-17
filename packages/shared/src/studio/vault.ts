@@ -45,6 +45,8 @@ export interface PieceMeta {
   readonly sourceJournal: string | null;
   readonly sourceMap: string | null;
   readonly threadId: string | null;
+  /** Where the piece is filed in the list of drafts; null at the top. */
+  readonly folder: string | null;
 }
 
 export interface JournalMeta {
@@ -78,7 +80,95 @@ export function readPieceMeta(data: FrontmatterData, fallbackTitle: string): Pie
     sourceJournal: text(data.sourceJournal),
     sourceMap: text(data.sourceMap),
     threadId: text(data.threadId),
+    folder: folderPath(data.folder),
   };
+}
+
+/**
+ * A place in the list of drafts: folder names joined by `/`, outermost first. Folders group
+ * pieces in the list only, so filing a piece never moves its files.
+ */
+export function folderPath(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const names = value
+    .split("/")
+    .map((name) => name.trim())
+    .filter((name) => name.length > 0);
+  return names.length === 0 ? null : names.join("/");
+}
+
+export function folderParent(path: string): string | null {
+  const cut = path.lastIndexOf("/");
+  return cut < 0 ? null : path.slice(0, cut);
+}
+
+export function folderName(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
+}
+
+/** Where `path` ends up once the folder `from` is `to`; a null `to` lifts its contents to the top. */
+export function movedFolderPath(
+  path: string | null,
+  from: string,
+  to: string | null,
+): string | null {
+  if (path === null) return null;
+  if (path === from) return to;
+  if (!path.startsWith(`${from}/`)) return path;
+  const rest = path.slice(from.length + 1);
+  return to === null ? rest : `${to}/${rest}`;
+}
+
+const configObject = (config: string): Record<string, unknown> => {
+  try {
+    const parsed: unknown = JSON.parse(config);
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+};
+
+/** The folders `studio.json` lists, in the writer's order. A folder with no pieces lives only here. */
+export function readVaultFolders(config: string): ReadonlyArray<string> {
+  const { folders } = configObject(config);
+  return Array.isArray(folders)
+    ? [...new Set(folders.flatMap((entry) => folderPath(entry) ?? []))]
+    : [];
+}
+
+export function writeVaultFolders(config: string, folders: ReadonlyArray<string>): string {
+  return `${JSON.stringify({ ...configObject(config), folders: [...new Set(folders)] }, null, 2)}\n`;
+}
+
+export interface FolderNode<Piece> {
+  /** Empty for the top of the list. */
+  readonly path: string;
+  readonly folders: ReadonlyArray<FolderNode<Piece>>;
+  readonly pieces: ReadonlyArray<Piece>;
+}
+
+/**
+ * The list of drafts as a tree. A folder a piece names is part of it even when `studio.json` does
+ * not list it, as when an agent or a hand edit filed the piece.
+ */
+export function folderTree<Piece>(
+  folders: ReadonlyArray<string>,
+  pieces: ReadonlyArray<Piece>,
+  folderOf: (piece: Piece) => string | null,
+): FolderNode<Piece> {
+  const paths = new Set<string>();
+  for (const path of [...folders, ...pieces.flatMap((piece) => folderOf(piece) ?? [])]) {
+    const names = path.split("/");
+    names.forEach((_, index) => paths.add(names.slice(0, index + 1).join("/")));
+  }
+  const node = (path: string | null): FolderNode<Piece> => ({
+    path: path ?? "",
+    folders: [...paths].filter((candidate) => folderParent(candidate) === path).map(node),
+    pieces: pieces.filter((piece) => folderOf(piece) === path),
+  });
+  return node(null);
 }
 
 export function readJournalMeta(data: FrontmatterData): JournalMeta {
@@ -246,6 +336,7 @@ export interface NewPieceInput {
   readonly primaryFormat?: PieceFormat;
   readonly sourceJournal?: string;
   readonly sourceMap?: string;
+  readonly folder?: string;
 }
 
 export function newPieceSource(input: NewPieceInput): string {
@@ -257,6 +348,7 @@ export function newPieceSource(input: NewPieceInput): string {
     channels: [],
     sourceJournal: input.sourceJournal,
     sourceMap: input.sourceMap,
+    folder: input.folder,
   });
   return joinFrontmatter(frontmatter, input.body ?? "");
 }
