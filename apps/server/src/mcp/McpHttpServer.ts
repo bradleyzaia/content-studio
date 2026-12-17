@@ -43,6 +43,8 @@ import * as DeviceService from "../device/DeviceService.ts";
 import * as HtmlRender from "../htmlRender/HtmlRender.ts";
 import * as MilestoneEvents from "../milestones/MilestoneEvents.ts";
 import * as ThreadCommandExecutor from "../orchestration-v2/ThreadCommandExecutor.ts";
+import * as StudioPublisher from "../studio/StudioPublisher.ts";
+import * as StudioVault from "../studio/StudioVault.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as PullRequestService from "../pullRequest/PullRequestService.ts";
@@ -85,6 +87,8 @@ import { FeedbackToolkit } from "./toolkits/feedback/tools.ts";
 import * as Feedback from "../feedback/FeedbackService.ts";
 import { EnvironmentToolkit } from "./toolkits/environment/tools.ts";
 import * as EnvironmentHandlers from "./toolkits/environment/handlers.ts";
+import * as StudioHandlers from "./toolkits/studio/handlers.ts";
+import { StudioToolkit } from "./toolkits/studio/tools.ts";
 import { ThemeToolkit } from "./toolkits/theme/tools.ts";
 import * as ThemeHandlers from "./toolkits/theme/handlers.ts";
 import { HomeWidgetToolkit } from "./toolkits/homeWidgets/tools.ts";
@@ -1614,6 +1618,10 @@ const layerThemeToolkit = servedToolkitRegistration(ThemeToolkit, ThemeHandlers.
   Layer.provide(ThreadCommandExecutor.layer),
 );
 
+const layerStudioToolkit = servedToolkitRegistration(StudioToolkit, StudioHandlers.layer).pipe(
+  Layer.provide(StudioPublisher.layer.pipe(Layer.provideMerge(StudioVault.layer))),
+);
+
 // Only the unreleased Nitro app can place these widgets, so agents see the tools behind a flag.
 const layerHomeWidgetToolkit = Layer.unwrap(
   Effect.map(Effect.serviceOption(FeatureFlags.FeatureFlags), (flags) =>
@@ -1709,6 +1717,7 @@ export const layerTools = Layer.mergeAll(
   layerFeedbackToolkit,
   layerEnvironmentToolkit,
   layerThemeToolkit,
+  layerStudioToolkit,
   layerHomeWidgetToolkit,
   layerPreviewControlsRegistration,
   layerWorktreeToolkitRegistration,

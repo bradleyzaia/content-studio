@@ -75,6 +75,8 @@ import {
   FolderIcon,
   FolderPlusIcon,
   MessageSquareDashedIcon,
+  FeatherIcon,
+  NotebookPenIcon,
   LinkIcon,
   MessageSquareIcon,
   PaletteIcon,
@@ -2082,6 +2084,27 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:studio",
+    searchTerms: ["studio", "write", "writing", "draft", "content", "essay", "zen"],
+    title: gt`Open Studio`,
+    icon: <FeatherIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/studio" });
+    },
+  });
+  actionItems.push({
+    kind: "action",
+    value: "action:studio-journal",
+    searchTerms: ["studio", "journal", "today", "diary", "entry", "daily", "notes"],
+    title: gt`Open today's journal`,
+    icon: <NotebookPenIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/studio", search: { mode: "journal" } });
+    },
+  });
 
   actionItems.push({
     kind: "action",

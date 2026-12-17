@@ -33,6 +33,7 @@ const RIGHT_PANEL_KINDS = [
   "thread",
   "linked-thread",
   "workflow-run",
+  "studio",
 ] as const;
 export type RightPanelKind = (typeof RIGHT_PANEL_KINDS)[number];
 
@@ -122,7 +123,17 @@ export type RightPanelSurface =
       environmentId: string;
       runId: string;
       title: string;
-    };
+    }
+  /** A Studio vault file (a piece, a journal entry) in the writing editor, beside the thread. */
+  | StudioSurface;
+
+export type StudioSurface = { id: `studio:${string}`; kind: "studio"; relativePath: string };
+
+const studioSurface = (relativePath: string): StudioSurface => ({
+  id: `studio:${relativePath}`,
+  kind: "studio",
+  relativePath,
+});
 
 export type ThreadSurface = { id: `thread:${string}`; kind: "thread"; threadId: ThreadId };
 
@@ -213,7 +224,14 @@ interface RightPanelStoreState {
     ref: ScopedThreadRef,
     kind: Exclude<
       RightPanelKind,
-      "file" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread" | "workflow-run"
+      | "file"
+      | "terminal"
+      | "pull-request"
+      | "issue"
+      | "thread"
+      | "linked-thread"
+      | "workflow-run"
+      | "studio"
     >,
   ) => void;
   /** Opens a side chat or subagent of `ref`'s environment as a tab; `ref` itself has no tab. */
@@ -260,6 +278,8 @@ interface RightPanelStoreState {
     },
   ) => void;
   openIssue: (ref: ScopedThreadRef, target: IssueSurfaceTarget) => void;
+  /** Opens a vault file in Studio's editor as a tab; each file has one tab. */
+  openStudio: (ref: ScopedThreadRef, relativePath: string) => void;
   /**
    * Makes `target` the panel's one tab, in place of the run it held. The panel opens only the
    * first time; after that it stays as the user left it.
@@ -348,6 +368,7 @@ const singletonSurface = (
     | "thread"
     | "linked-thread"
     | "workflow-run"
+    | "studio"
   >,
 ): RightPanelSurface => {
   switch (kind) {
@@ -873,6 +894,12 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                         }),
                       ];
                     }
+                    if (surface.kind === "studio") {
+                      return typeof surface.relativePath === "string" &&
+                        surface.relativePath.length > 0
+                        ? [studioSurface(surface.relativePath)]
+                        : [];
+                    }
                     if (surface.kind !== "terminal") return [surface];
                     if (
                       !("resourceId" in surface) ||
@@ -1257,6 +1284,12 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               : next;
           }),
         ),
+      openStudio: (ref, relativePath) =>
+        set((state) =>
+          userAction(state, scopedThreadKey(ref), (current) =>
+            upsertSurface(current, studioSurface(relativePath)),
+          ),
+        ),
       openWorkflowRun: (ref, target) =>
         set((state) =>
           automaticUpdate(state, scopedThreadKey(ref), (current) => {
@@ -1600,6 +1633,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
           const surfaces = current.surfaces.filter(
             (surface) =>
               surface.kind !== "files" &&
+              surface.kind !== "studio" &&
               (surface.kind !== "file" || surface.attachment !== undefined),
           );
           if (surfaces.length === current.surfaces.length) return current;

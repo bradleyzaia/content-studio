@@ -613,6 +613,26 @@
       "types": "./src/markdownHast.ts",
       "import": "./src/markdownHast.ts"
     },
+    "./studio/frontmatter": {
+      "types": "./src/studio/frontmatter.ts",
+      "import": "./src/studio/frontmatter.ts"
+    },
+    "./studio/vault": {
+      "types": "./src/studio/vault.ts",
+      "import": "./src/studio/vault.ts"
+    },
+    "./studio/canvas": {
+      "types": "./src/studio/canvas.ts",
+      "import": "./src/studio/canvas.ts"
+    },
+    "./studio/formats": {
+      "types": "./src/studio/formats.ts",
+      "import": "./src/studio/formats.ts"
+    },
+    "./studio/markdownDoc": {
+      "types": "./src/studio/markdownDoc.ts",
+      "import": "./src/studio/markdownDoc.ts"
+    },
     "./markdownFrontmatter": {
       "types": "./src/markdownFrontmatter.ts",
       "import": "./src/markdownFrontmatter.ts"

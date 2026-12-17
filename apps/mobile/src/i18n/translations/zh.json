@@ -13071,6 +13071,26 @@
   "a4b4399b75cd2179": "将你最后发送的消息显示在顶部、回复显示在其下方，而不是跳到末尾。",
   "d181b3bad4079daa": [["count", "plural", { "other": ["已撰写 ", ["count"], " 份 T3 反馈"] }]],
   "e7c9da1231bedb7a": [["count", "plural", { "other": ["尝试撰写 ", ["count"], " 份 T3 反馈"] }]],
+  "88ce43b22f469266": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Used Studio ", ["count"], " time"],
+        "other": ["Used Studio ", ["count"], " times"]
+      }
+    ]
+  ],
+  "9232e09982c08e5e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to use Studio ", ["count"], " time"],
+        "other": ["Tried to use Studio ", ["count"], " times"]
+      }
+    ]
+  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",

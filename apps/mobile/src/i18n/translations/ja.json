@@ -13469,6 +13469,26 @@
   "e7c9da1231bedb7a": [
     ["count", "plural", { "other": [["count"], " 件の T3 フィードバックの作成を試みました"] }]
   ],
+  "88ce43b22f469266": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Used Studio ", ["count"], " time"],
+        "other": ["Used Studio ", ["count"], " times"]
+      }
+    ]
+  ],
+  "9232e09982c08e5e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to use Studio ", ["count"], " time"],
+        "other": ["Tried to use Studio ", ["count"], " times"]
+      }
+    ]
+  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",

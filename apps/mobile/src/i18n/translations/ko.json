@@ -13386,6 +13386,26 @@
   "a4b4399b75cd2179": "끝으로 이동하는 대신 마지막으로 보낸 메시지를 맨 위에, 답변을 그 아래에 표시합니다.",
   "d181b3bad4079daa": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건을 작성함"] }]],
   "e7c9da1231bedb7a": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건 작성 시도"] }]],
+  "88ce43b22f469266": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Used Studio ", ["count"], " time"],
+        "other": ["Used Studio ", ["count"], " times"]
+      }
+    ]
+  ],
+  "9232e09982c08e5e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to use Studio ", ["count"], " time"],
+        "other": ["Tried to use Studio ", ["count"], " times"]
+      }
+    ]
+  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",

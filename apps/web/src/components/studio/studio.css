@@ -1,0 +1,377 @@
+/*
+ * Studio's writing surface. ProseMirror builds this DOM itself, so the prose is styled here
+ * rather than with classes. Every color is mixed from the app theme, so each theme gets a warm
+ * paper and ink of its own.
+ */
+[data-studio-canvas] {
+  --studio-paper: color-mix(in oklab, var(--background) 93%, #c9a26b);
+  --studio-ink: color-mix(in oklab, var(--foreground) 90%, #6b4a1f);
+  --studio-muted: color-mix(in oklab, var(--muted-foreground) 82%, #94713d);
+  --studio-rule: color-mix(in oklab, var(--border) 76%, #c9a26b);
+  --studio-accent: color-mix(in oklab, var(--foreground) 45%, #b4712b);
+  --studio-card: color-mix(in oklab, var(--background) 55%, var(--studio-paper));
+  --studio-serif:
+    "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Charter, "Bitstream Charter",
+    "Source Serif 4", Georgia, serif;
+  background-color: var(--studio-paper);
+  color: var(--studio-ink);
+}
+
+[data-studio-editor] .studio-prose,
+[data-studio-editor] [data-studio-placeholder] {
+  font-family: var(--studio-serif);
+  font-size: var(--studio-font-size, 1.1875rem);
+  line-height: 1.75;
+  letter-spacing: 0.003em;
+  font-feature-settings: "liga", "kern", "onum";
+}
+
+[data-studio-editor] .studio-prose {
+  min-height: 55vh;
+  padding-bottom: 38vh;
+  outline: none;
+  overflow-wrap: anywhere;
+  caret-color: var(--studio-accent);
+}
+
+[data-studio-editor] [data-studio-placeholder] {
+  color: var(--studio-muted);
+  opacity: 0.7;
+  font-style: italic;
+}
+
+.studio-prose > * + * {
+  margin-top: 1.15em;
+}
+
+.studio-prose > * {
+  transition: opacity 240ms ease;
+}
+
+[data-studio-editor][data-focus-mode] .studio-prose:focus > *:not(.studio-current-block) {
+  opacity: 0.28;
+}
+
+.studio-prose h1,
+.studio-prose h2,
+.studio-prose h3,
+.studio-prose h4,
+.studio-prose h5,
+.studio-prose h6 {
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+.studio-prose h1 {
+  font-size: 1.85em;
+  margin-top: 1.4em;
+}
+
+.studio-prose h2 {
+  font-size: 1.45em;
+  margin-top: 1.7em;
+}
+
+.studio-prose h3 {
+  font-size: 1.2em;
+  margin-top: 1.6em;
+}
+
+.studio-prose h4,
+.studio-prose h5,
+.studio-prose h6 {
+  font-size: 1em;
+  margin-top: 1.5em;
+}
+
+.studio-prose > :first-child {
+  margin-top: 0;
+}
+
+.studio-prose strong {
+  font-weight: 650;
+}
+
+.studio-prose a {
+  color: var(--studio-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: text;
+}
+
+.studio-prose blockquote {
+  border-inline-start: 2px solid var(--studio-rule);
+  padding-inline-start: 1.1em;
+  color: var(--studio-muted);
+  font-style: italic;
+}
+
+.studio-prose blockquote > * + * {
+  margin-top: 0.8em;
+}
+
+.studio-prose ul,
+.studio-prose ol {
+  padding-inline-start: 1.4em;
+}
+
+.studio-prose ul {
+  list-style: disc;
+}
+
+.studio-prose ol {
+  list-style: decimal;
+}
+
+.studio-prose li > * + * {
+  margin-top: 0.4em;
+}
+
+.studio-prose li + li {
+  margin-top: 0.35em;
+}
+
+.studio-prose li::marker {
+  color: var(--studio-muted);
+}
+
+.studio-prose ul[data-type="taskList"] {
+  list-style: none;
+  padding-inline-start: 0.1em;
+}
+
+.studio-prose ul[data-type="taskList"] > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65em;
+}
+
+.studio-prose ul[data-type="taskList"] > li > label {
+  flex: none;
+  margin-top: 0.42em;
+  line-height: 1;
+  user-select: none;
+}
+
+.studio-prose ul[data-type="taskList"] > li > label input {
+  width: 0.95em;
+  height: 0.95em;
+  accent-color: var(--studio-accent);
+  cursor: pointer;
+}
+
+.studio-prose ul[data-type="taskList"] > li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.studio-prose ul[data-type="taskList"] > li[data-checked="true"] > div {
+  color: var(--studio-muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.studio-prose hr {
+  width: 30%;
+  margin: 2.4em auto;
+  border: 0;
+  border-top: 1px solid var(--studio-rule);
+}
+
+.studio-prose code,
+.studio-prose pre,
+.studio-prose [data-raw-markdown] {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  letter-spacing: 0;
+  font-feature-settings: normal;
+}
+
+.studio-prose :not(pre) > code,
+.studio-prose span[data-raw-markdown] {
+  border-radius: 0.3em;
+  background-color: color-mix(in oklab, var(--studio-ink) 7%, transparent);
+  padding: 0.12em 0.34em;
+}
+
+.studio-prose span[data-raw-markdown] {
+  color: var(--studio-muted);
+}
+
+.studio-prose pre {
+  overflow-x: auto;
+  border-radius: 0.6rem;
+  background-color: color-mix(in oklab, var(--studio-ink) 5%, transparent);
+  padding: 0.9em 1.1em;
+  line-height: 1.6;
+  white-space: pre;
+}
+
+.studio-prose pre[data-raw-markdown] {
+  border: 1px dashed var(--studio-rule);
+  background-color: transparent;
+  color: var(--studio-muted);
+}
+
+.studio-prose img {
+  display: block;
+  max-width: 100%;
+  margin-inline: auto;
+  border-radius: 0.5rem;
+}
+
+.studio-prose [data-studio-image] {
+  border: 1px dashed var(--studio-rule);
+  border-radius: 0.4em;
+  padding: 0.1em 0.5em;
+  color: var(--studio-muted);
+  font-family: var(--font-sans);
+  font-size: 0.78em;
+  font-style: normal;
+}
+
+.studio-prose .ProseMirror-selectednode {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
+}
+
+[data-studio-canvas] ::selection {
+  background-color: color-mix(in oklab, var(--studio-accent) 26%, transparent);
+}
+
+[data-studio-raw-source] {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.7;
+  font-feature-settings: normal;
+}
+
+[data-studio-raw-source] {
+  min-height: 60vh;
+  padding-bottom: 30vh;
+}
+
+[data-studio-column] {
+  padding-top: 2.5rem;
+}
+
+[data-studio-canvas][data-studio-zen] [data-studio-column] {
+  padding-top: 16vh;
+}
+
+/* The mind map. Cards are placed and sized by the map file, so they are styled here. */
+[data-studio-map] {
+  background-image: radial-gradient(circle, var(--studio-rule) 1px, transparent 1.5px);
+}
+
+[data-canvas-color="1"] {
+  --canvas-tint: #e5484d;
+}
+[data-canvas-color="2"] {
+  --canvas-tint: #f76b15;
+}
+[data-canvas-color="3"] {
+  --canvas-tint: #e2a336;
+}
+[data-canvas-color="4"] {
+  --canvas-tint: #30a46c;
+}
+[data-canvas-color="5"] {
+  --canvas-tint: #3e8fd0;
+}
+[data-canvas-color="6"] {
+  --canvas-tint: #8e4ec6;
+}
+
+[data-canvas-node] {
+  --canvas-line: var(--studio-rule);
+  --canvas-fill: var(--studio-card);
+  border: 1px solid var(--canvas-line);
+  background-color: var(--canvas-fill);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--studio-ink) 8%, transparent);
+}
+
+[data-canvas-node][data-canvas-color] {
+  --canvas-line: color-mix(in oklab, var(--canvas-tint) 55%, var(--studio-rule));
+  --canvas-fill: color-mix(in oklab, var(--canvas-tint) 13%, var(--studio-paper));
+}
+
+[data-canvas-node][data-canvas-kind="group"] {
+  border-style: dashed;
+  border-width: 1.5px;
+  background-color: color-mix(in oklab, var(--canvas-tint, var(--studio-muted)) 5%, transparent);
+  box-shadow: none;
+}
+
+[data-canvas-node][data-selected] {
+  border-color: var(--studio-accent);
+  border-style: solid;
+  outline: 1px solid var(--studio-accent);
+}
+
+[data-canvas-handle] {
+  border: 1.5px solid var(--studio-accent);
+  background-color: var(--studio-paper);
+}
+[data-canvas-handle="top"] {
+  top: -7px;
+  left: calc(50% - 6px);
+}
+[data-canvas-handle="bottom"] {
+  bottom: -7px;
+  left: calc(50% - 6px);
+}
+[data-canvas-handle="left"] {
+  left: -7px;
+  top: calc(50% - 6px);
+}
+[data-canvas-handle="right"] {
+  right: -7px;
+  top: calc(50% - 6px);
+}
+
+[data-canvas-resize] {
+  border-right: 2px solid var(--studio-muted);
+  border-bottom: 2px solid var(--studio-muted);
+  border-bottom-right-radius: 0.5rem;
+}
+
+[data-canvas-edge-line] {
+  fill: none;
+  stroke: var(--studio-muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[data-canvas-edge][data-selected] [data-canvas-edge-line] {
+  stroke: var(--studio-accent);
+  stroke-width: 2.5;
+}
+[data-canvas-edge-draft] {
+  stroke-dasharray: 5 5;
+}
+[data-canvas-edge-hit] {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+[data-canvas-edge-label] {
+  background-color: var(--studio-paper);
+  color: var(--studio-muted);
+}
+
+[data-canvas-swatch] {
+  border: 1px solid var(--border);
+  background-color: color-mix(in oklab, var(--canvas-tint, transparent) 75%, var(--popover));
+}
+
+/* The first and the last passage can still be read from the middle of the screen. */
+[data-studio-prompter] {
+  padding-block: 40vh;
+}
