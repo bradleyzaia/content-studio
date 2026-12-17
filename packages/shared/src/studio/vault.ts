@@ -13,6 +13,8 @@ export const STUDIO_VAULT_PATHS = {
   journal: `${STUDIO_VAULT_ROOT}/journal`,
   maps: `${STUDIO_VAULT_ROOT}/maps`,
   pieces: `${STUDIO_VAULT_ROOT}/pieces`,
+  /** Deleted pieces, kept so a delete can be taken back by hand. */
+  trash: `${STUDIO_VAULT_ROOT}/.trash`,
 } as const;
 
 export const PIECE_STATUSES = [
@@ -230,6 +232,15 @@ export function journalDateKeyFromPath(path: string): string | null {
 
 export function pieceIndexPath(slug: string): string {
   return `${STUDIO_VAULT_PATHS.pieces}/${slug}/index.md`;
+}
+
+export function pieceFolderPath(slug: string): string {
+  return `${STUDIO_VAULT_PATHS.pieces}/${slug}`;
+}
+
+/** Where a deleted piece's folder goes. `stamp` keeps two deletes of one slug apart. */
+export function trashedPiecePath(slug: string, stamp: string): string {
+  return `${STUDIO_VAULT_PATHS.trash}/${slug}-${stamp}`;
 }
 
 export function pieceSlugFromPath(path: string): string | null {

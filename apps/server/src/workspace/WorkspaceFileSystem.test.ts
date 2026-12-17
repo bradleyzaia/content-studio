@@ -393,6 +393,58 @@ it.layer(layerTest, { excludeTestServices: true })("WorkspaceFileSystemLive", (i
     );
   });
 
+  describe("moveEntry", () => {
+    it.effect("moves a folder inside the workspace and nowhere else", () =>
+      Effect.gen(function* () {
+        const workspaceFileSystem = yield* WorkspaceFileSystem.WorkspaceFileSystem;
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const cwd = yield* makeTempDir;
+        yield* writeTextFile(cwd, "content/pieces/draft/index.md", "# Draft\n");
+        yield* writeTextFile(cwd, "content/pieces/kept/index.md", "# Kept\n");
+
+        const moved = yield* workspaceFileSystem.moveEntry({
+          cwd,
+          relativePath: "content/pieces/draft",
+          toRelativePath: "content/.trash/draft",
+        });
+
+        expect(moved).toEqual({ relativePath: "content/.trash/draft" });
+        expect(
+          yield* fileSystem.readFileString(path.join(cwd, "content/.trash/draft/index.md")),
+        ).toBe("# Draft\n");
+        expect(yield* fileSystem.readDirectory(path.join(cwd, "content/pieces"))).toEqual(["kept"]);
+
+        const onto = yield* workspaceFileSystem
+          .moveEntry({
+            cwd,
+            relativePath: "content/pieces/kept",
+            toRelativePath: "content/.trash/draft",
+          })
+          .pipe(Effect.flip);
+        expect(onto).toBeInstanceOf(WorkspaceFileSystem.WorkspaceFileSystemOperationError);
+
+        const outside = yield* workspaceFileSystem
+          .moveEntry({
+            cwd,
+            relativePath: "content/pieces/kept",
+            toRelativePath: "../kept",
+          })
+          .pipe(Effect.flip);
+        expect(outside).toBeInstanceOf(WorkspacePaths.WorkspacePathOutsideRootError);
+        expect(yield* fileSystem.readDirectory(path.join(cwd, "content/pieces"))).toEqual(["kept"]);
+
+        const unknown = yield* fileSystem.makeTempDirectoryScoped({
+          prefix: UNKNOWN_WORKSPACE_PREFIX,
+        });
+        const refused = yield* workspaceFileSystem
+          .moveEntry({ cwd: unknown, relativePath: "a", toRelativePath: "b" })
+          .pipe(Effect.flip);
+        expect(refused).toBeInstanceOf(KnownWorkspaces.UnknownWorkspaceError);
+      }),
+    );
+  });
+
   describe("writeFile", () => {
     it.effect("rejects writes outside a known workspace", () =>
       Effect.gen(function* () {

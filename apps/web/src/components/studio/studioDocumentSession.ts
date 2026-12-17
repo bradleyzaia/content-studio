@@ -198,6 +198,33 @@ const sessions = new Map<string, StudioDocumentSession>();
 const sessionKey = (vault: StudioVaultRef, relativePath: string) =>
   JSON.stringify([vault.environmentId, vault.cwd, relativePath]);
 
+const closeWaiters = new Set<() => void>();
+
+/**
+ * Settles once no view and no unsaved draft holds a file in `directory`. A folder moved before
+ * then would be written back into by the save that was still on its way.
+ */
+export function studioDocumentsClosed(vault: StudioVaultRef, directory: string): Promise<void> {
+  const held = () =>
+    [...sessions.keys()].some((key) => {
+      const [environmentId, cwd, relativePath] = JSON.parse(key) as [string, string, string];
+      return (
+        environmentId === vault.environmentId &&
+        cwd === vault.cwd &&
+        relativePath.startsWith(`${directory}/`)
+      );
+    });
+  return new Promise((resolve) => {
+    const check = () => {
+      if (held()) return;
+      closeWaiters.delete(check);
+      resolve();
+    };
+    closeWaiters.add(check);
+    check();
+  });
+}
+
 interface SessionStore {
   readonly subscribe: (listener: () => void) => () => void;
   readonly getState: () => StudioDocumentState;
@@ -216,6 +243,7 @@ function sessionStore(vault: StudioVaultRef, relativePath: string): SessionStore
         sessions.get(key) ??
         new StudioDocumentSession(vault, relativePath, () => {
           if (sessions.get(key) === session) sessions.delete(key);
+          for (const waiter of closeWaiters) waiter();
         });
       sessions.set(key, session);
       session.leases += 1;

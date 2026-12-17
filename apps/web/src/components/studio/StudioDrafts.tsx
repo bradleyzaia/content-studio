@@ -21,12 +21,11 @@ import {
   type PieceMeta,
   readPieceMeta,
 } from "@t3tools/shared/studio/vault";
-import { T, useGT, useMessages } from "gt-react";
+import { T, useGT, useMessages, Var } from "gt-react";
 import {
   ChevronRightIcon,
   EllipsisIcon,
   FolderIcon,
-  FolderInputIcon,
   FolderPlusIcon,
   PencilIcon,
   PlusIcon,
@@ -36,6 +35,15 @@ import { type ReactNode, useRef, useState } from "react";
 
 import { cn } from "~/lib/utils";
 
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import {
   Menu,
@@ -46,6 +54,7 @@ import {
   MenuPopup,
   MenuRadioGroup,
   MenuRadioItem,
+  MenuSeparator,
   MenuTrigger,
 } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -178,7 +187,8 @@ interface DraftListProps {
   readonly onNewDraft: (folder: string) => void;
   readonly onNaming: (naming: Naming | null) => void;
   readonly onName: (naming: Naming, name: string) => void;
-  readonly onDelete: (path: string) => void;
+  readonly onDeleteFolder: (path: string) => void;
+  readonly onDelete: (piece: VaultPiece) => void;
 }
 
 function DraftRow(props: DraftListProps & { readonly piece: VaultPiece; readonly depth: number }) {
@@ -198,16 +208,16 @@ function DraftRow(props: DraftListProps & { readonly piece: VaultPiece; readonly
       ) : (
         <PieceRow current={false} meta={piece.meta} onClick={open} />
       )}
-      {props.places.length === 0 ? null : (
-        <span className="absolute end-1 top-1 flex rounded-md bg-accent opacity-0 transition-opacity group-focus-within/draft:opacity-100 group-hover/draft:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:opacity-100">
-          <Menu>
-            <MenuTrigger
-              render={<Button size="icon-xs" variant="ghost" />}
-              aria-label={gt`Move ${{ draft: piece.meta.title }} to a folder`}
-            >
-              <FolderInputIcon />
-            </MenuTrigger>
-            <MenuPopup align="end">
+      <span className="absolute end-1 top-1 flex rounded-md bg-accent opacity-0 transition-opacity group-focus-within/draft:opacity-100 group-hover/draft:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:opacity-100">
+        <Menu>
+          <MenuTrigger
+            render={<Button size="icon-xs" variant="ghost" />}
+            aria-label={gt`Actions for ${{ draft: piece.meta.title }}`}
+          >
+            <EllipsisIcon />
+          </MenuTrigger>
+          <MenuPopup align="end">
+            {props.places.length === 0 ? null : (
               <MenuGroup>
                 <MenuGroupLabel>
                   <T context="heading above the folders a draft can be moved to">Move to</T>
@@ -227,11 +237,16 @@ function DraftRow(props: DraftListProps & { readonly piece: VaultPiece; readonly
                     </MenuRadioItem>
                   ))}
                 </MenuRadioGroup>
+                <MenuSeparator />
               </MenuGroup>
-            </MenuPopup>
-          </Menu>
-        </span>
-      )}
+            )}
+            <MenuItem variant="destructive" onClick={() => props.onDelete(piece)}>
+              <Trash2Icon />
+              <T>Delete draft</T>
+            </MenuItem>
+          </MenuPopup>
+        </Menu>
+      </span>
     </li>
   );
 }
@@ -319,7 +334,7 @@ function FolderBlock(
                   <PencilIcon />
                   <T>Rename</T>
                 </MenuItem>
-                <MenuItem onClick={() => props.onDelete(node.path)}>
+                <MenuItem onClick={() => props.onDeleteFolder(node.path)}>
                   <Trash2Icon />
                   {section ? <T>Delete section</T> : <T>Delete folder</T>}
                   <MenuItemDetail>
@@ -390,6 +405,7 @@ export function StudioDrafts(props: {
   readonly creating: boolean;
   readonly onOpen: (slug: string) => void;
   readonly onNewDraft: (folder: string | null) => void;
+  readonly onDelete: (slug: string) => void;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -404,6 +420,7 @@ export function StudioDrafts(props: {
   } | null>(null);
   const [naming, setNaming] = useState<Naming | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<VaultPiece | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, POINTER_OPTIONS));
 
   // A change shows at once; the vault's own list catches up when the files are saved.
@@ -501,7 +518,8 @@ export function StudioDrafts(props: {
       setNaming(next);
     },
     onName: name,
-    onDelete: (path) => refile(path, folderParent(path)),
+    onDeleteFolder: (path) => refile(path, folderParent(path)),
+    onDelete: setDeleting,
   };
   const newDraftLabel = gt`New draft (${{ shortcut: studioShortcutLabel("N") }})`;
 
@@ -584,6 +602,42 @@ export function StudioDrafts(props: {
           </div>
         ) : null}
       </DragOverlay>
+      <AlertDialog
+        open={deleting !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null);
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              <T>
+                Delete "<Var>{deleting?.meta.title}</Var>"?
+              </T>
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              <T>
+                The draft leaves Studio with its thread, script and assets. Its files are moved to
+                the <code>content/.trash</code> folder of this project, where you can get them back.
+              </T>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="outline" />}>
+              <T>Cancel</T>
+            </AlertDialogClose>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (deleting !== null) props.onDelete(deleting.slug);
+                setDeleting(null);
+              }}
+            >
+              <T>Delete draft</T>
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
     </DndContext>
   );
 }
