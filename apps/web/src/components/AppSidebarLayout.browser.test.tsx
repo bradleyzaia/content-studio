@@ -20,6 +20,7 @@ vi.mock(import("../state/server"), async (original) => {
 vi.mock(import("./Sidebar"), () => ({ default: (() => null) as never }));
 
 import { AppSidebarLayout } from "./AppSidebarLayout";
+import { StudioEditor } from "./studio/StudioEditor";
 
 describe("sidebar toggle shortcut", () => {
   it("leaves the key to a focused terminal when its rule excludes terminalFocus", async () => {
@@ -42,6 +43,38 @@ describe("sidebar toggle shortcut", () => {
     await userEvent.click(screen.getByRole("button", { name: "Outside" }));
     await userEvent.keyboard("{Control>}b{/Control}");
     await vi.waitFor(() => expect(wrapper.getAttribute("data-sidebar-state")).toBe("collapsed"));
+  });
+
+  it("leaves the formatting keys to a Studio draft, even with nothing selected", async () => {
+    await page.viewport(1280, 800);
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+    const onChange = vi.fn<(markdown: string) => void>();
+    await using screen = await render(
+      <AppSidebarLayout>
+        <StudioEditor
+          markdown=""
+          revision={0}
+          ownRevision={false}
+          placeholder="Start writing"
+          ariaLabel="Draft"
+          focusMode={false}
+          autoFocus
+          onChange={onChange}
+        />
+      </AppSidebarLayout>,
+    );
+    const wrapper = screen.container.querySelector('[data-slot="sidebar-wrapper"]')!;
+    const sidebarState = wrapper.getAttribute("data-sidebar-state");
+    await expect.element(screen.getByRole("textbox", { name: "Draft" })).toHaveFocus();
+
+    await userEvent.keyboard(
+      "{Control>}{Shift>}x{/Shift}{/Control}gone{Control>}{Shift>}x{/Shift}{/Control} {Control>}i{/Control}slanted{Control>}i{/Control} {Control>}b{/Control}bold",
+    );
+
+    await vi.waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith("~~gone~~ *slanted* **bold**\n"),
+    );
+    expect(wrapper.getAttribute("data-sidebar-state")).toBe(sidebarState);
   });
 
   it("aligns the sidebar toggle icon with the sidebar icon column on Linux", async () => {
