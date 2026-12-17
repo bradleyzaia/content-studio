@@ -1,4 +1,5 @@
-import { Extension, Mark, mergeAttributes, Node } from "@tiptap/core";
+import { type Editor, Extension, Mark, mergeAttributes, Node } from "@tiptap/core";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { TaskItem } from "@tiptap/extension-task-item";
 import { TaskList } from "@tiptap/extension-task-list";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -87,6 +88,70 @@ const StudioCurrentBlock = Extension.create({
   ],
 });
 
+interface BlockRange {
+  readonly from: number;
+  readonly to: number;
+}
+
+const outsideEditKey = new PluginKey<DecorationSet>("studioOutsideEdit");
+
+/** Lights the blocks an edit from outside the editor just changed, until the writer types. */
+const StudioOutsideEdit = Extension.create({
+  name: "studioOutsideEdit",
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      key: outsideEditKey,
+      state: {
+        init: () => DecorationSet.empty,
+        apply(tr, shown) {
+          const ranges = tr.getMeta(outsideEditKey) as ReadonlyArray<BlockRange> | undefined;
+          if (ranges === undefined) return tr.docChanged ? DecorationSet.empty : shown;
+          return DecorationSet.create(
+            tr.doc,
+            ranges.map(({ from, to }) =>
+              Decoration.node(from, to, { class: "studio-outside-edit" }),
+            ),
+          );
+        },
+      },
+      props: { decorations: (state) => outsideEditKey.getState(state) },
+    }),
+  ],
+});
+
+/**
+ * Marks the top-level blocks the document has that `before` did not, and returns where the first
+ * one starts, or null when nothing was added or rewritten.
+ */
+export function markOutsideEdit(editor: Editor, before: ProseMirrorNode): number | null {
+  const after = editor.state.doc;
+  let start = 0;
+  while (
+    start < before.childCount &&
+    start < after.childCount &&
+    before.child(start).eq(after.child(start))
+  ) {
+    start += 1;
+  }
+  let end = after.childCount;
+  for (
+    let old = before.childCount;
+    old > start && end > start && before.child(old - 1).eq(after.child(end - 1));
+    old -= 1
+  ) {
+    end -= 1;
+  }
+  const ranges: BlockRange[] = [];
+  let position = 0;
+  for (let index = 0; index < end; index += 1) {
+    const size = after.child(index).nodeSize;
+    if (index >= start) ranges.push({ from: position, to: position + size });
+    position += size;
+  }
+  editor.view.dispatch(editor.state.tr.setMeta(outsideEditKey, ranges));
+  return ranges[0]?.from ?? null;
+}
+
 /**
  * Tab starts a bullet from a plain line and nests a list item under the one above it. It never
  * leaves the page; Shift+Tab, which the list items handle, is the way back out.
@@ -139,4 +204,5 @@ export const STUDIO_EDITOR_EXTENSIONS = [
   StudioCurrentBlock,
   StudioTabLists,
   StudioStrikeChord,
+  StudioOutsideEdit,
 ];

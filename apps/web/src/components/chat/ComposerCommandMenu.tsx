@@ -46,6 +46,8 @@ export type ComposerCommandItem =
       path: string;
       pathKind: ProjectEntry["kind"];
       searchTarget: ComposerPathSearchTarget;
+      /** A Studio vault document, which opens in Studio's editor beside the thread when picked. */
+      studio?: true;
       label: string;
       description: string;
     }

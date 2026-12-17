@@ -52,6 +52,23 @@
   opacity: 0.28;
 }
 
+/* What an edit from outside just changed: a tint that fades once. */
+.studio-prose .studio-outside-edit {
+  border-radius: 0.3em;
+  animation: studio-outside-edit 2.4s ease-out;
+}
+
+@keyframes studio-outside-edit {
+  from {
+    background-color: color-mix(in oklab, var(--studio-accent) 24%, transparent);
+    box-shadow: 0 0 0 0.35em color-mix(in oklab, var(--studio-accent) 24%, transparent);
+  }
+  to {
+    background-color: transparent;
+    box-shadow: 0 0 0 0.35em transparent;
+  }
+}
+
 .studio-prose h1,
 .studio-prose h2,
 .studio-prose h3,

@@ -28,6 +28,8 @@ import {
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
 
 import type { ComposerTrigger } from "../../composer-logic";
+import { matchStudioDocuments } from "../studio/studioMentions";
+import { useStudioVaultIndex } from "../studio/studioVaultIndex";
 import type { DraftId } from "../../composerDraftStore";
 import { basenameOfPath } from "../../pierre-icons";
 import {
@@ -66,6 +68,11 @@ const MODEL_COMMAND_DESCRIPTION = msg("Switch response model for this thread");
 const SIDE_COMMAND_DESCRIPTION = msg("Ask a side question in a new side chat");
 const BTW_COMMAND_DESCRIPTION = msg("Same as /side");
 const CLEAR_COMMAND_DESCRIPTION = msg("Start a fresh session; earlier messages stay visible");
+const STUDIO_DOCUMENT_DESCRIPTIONS = {
+  draft: msg({ context: "a piece of writing that is not finished" })`Draft`,
+  map: msg("Mind map"),
+  journal: msg("Journal entry"),
+};
 const EMPTY_PULL_REQUEST_LIST_TARGETS: ReadonlyArray<EnvironmentQueryTarget<PullRequestListInput>> =
   [];
 
@@ -147,6 +154,11 @@ export function useComposerMenuItems({
   const environmentIdentities = useEnvironmentIdentities();
   const environmentMachines = useEnvironmentMachines();
   const offersMachines = useAtomValue(offersLinkedEnvironmentsAtom(environmentId));
+  // Read only while `@` is open, so a project without a vault costs one small read per mention.
+  const studioIndex = useStudioVaultIndex(
+    isPathTrigger && gitCwd !== null ? { environmentId, cwd: gitCwd } : null,
+  );
+  const studioDocuments = isPathTrigger ? matchStudioDocuments(studioIndex, pathTriggerQuery) : [];
   const workspaceEntries = useComposerPathSearch(
     {
       environmentId,
@@ -222,7 +234,18 @@ export function useComposerMenuItems({
   const items = ((): ComposerCommandItem[] => {
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
+      const searchTarget = { environmentId, cwd: gitCwd, query: composerTrigger.query.trim() };
       return [
+        ...studioDocuments.map((document) => ({
+          id: `studio:${document.path}`,
+          type: "path" as const,
+          path: document.path,
+          pathKind: "file" as const,
+          searchTarget,
+          studio: true as const,
+          label: document.label,
+          description: messages(STUDIO_DOCUMENT_DESCRIPTIONS[document.kind]),
+        })),
         ...matchComposerThreadItems(
           {
             shells: environmentThreadShells,
@@ -258,19 +281,21 @@ export function useComposerMenuItems({
         }).map((item) => ({
           ...item,
           pathKind: "directory" as const,
-          searchTarget: { environmentId, cwd: gitCwd, query: composerTrigger.query.trim() },
+          searchTarget,
         })),
-        ...workspaceEntries.entries.map((entry) => ({
-          id: `path:${entry.kind}:${entry.path}`,
-          type: "path" as const,
-          path: entry.path,
-          pathKind: entry.kind,
-          searchTarget: workspaceEntries.searchedTarget,
-          label: basenameOfPath(entry.path).normalize("NFC"),
-          description: entry.path
-            .slice(0, Math.max(0, entry.path.lastIndexOf("/")))
-            .normalize("NFC"),
-        })),
+        ...workspaceEntries.entries
+          .filter((entry) => !studioDocuments.some((document) => document.path === entry.path))
+          .map((entry) => ({
+            id: `path:${entry.kind}:${entry.path}`,
+            type: "path" as const,
+            path: entry.path,
+            pathKind: entry.kind,
+            searchTarget: workspaceEntries.searchedTarget,
+            label: basenameOfPath(entry.path).normalize("NFC"),
+            description: entry.path
+              .slice(0, Math.max(0, entry.path.lastIndexOf("/")))
+              .normalize("NFC"),
+          })),
       ];
     }
     if (composerTrigger.kind === "slash-command") {
