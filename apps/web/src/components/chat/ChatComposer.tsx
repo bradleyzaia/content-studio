@@ -19,6 +19,7 @@ import {
 import { isLocalEnvironmentDisabled } from "../../localEnvironment";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useRightPanelStore } from "~/rightPanelStore";
+import { isStudioDocumentPath } from "~/components/studio/studioMentions";
 import {
   importPastedComposerText,
   type PastedComposerClipboard,
@@ -1012,7 +1013,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           },
         }
       : {}),
-    openMention: (path: string) => useRightPanelStore.getState().openFile(routeThreadRef, path),
+    openMention: (path: string) => {
+      const panels = useRightPanelStore.getState();
+      if (isStudioDocumentPath(path)) panels.openStudio(routeThreadRef, path);
+      else panels.openFile(routeThreadRef, path);
+    },
     expandVideo: (fileId: string) => {
       const file = composerFiles.find((candidate) => candidate.id === fileId);
       if (file && isVideoAttachment(file)) {
@@ -2564,6 +2569,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       });
       if (applied) {
         setComposerHighlightedItemId(null);
+        if (item.studio) useRightPanelStore.getState().openStudio(routeThreadRef, item.path);
       }
       return;
     }

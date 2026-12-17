@@ -58,15 +58,17 @@ describe("StudioEditor", () => {
         onAgentAction={onAgentAction}
       />
     );
-    await using screen = await render(editorWith("First draft.\n", 0));
-    await screen.rerender(editorWith("The agent's *tighter* draft.\n", 1));
+    await using screen = await render(editorWith("Kept.\n\nFirst draft.\n", 0));
+    await screen.rerender(editorWith("Kept.\n\nThe agent's *tighter* draft.\n", 1));
     const editor = screen.getByRole("textbox", { name: "Draft" });
-    await expect.element(editor).toHaveTextContent("The agent's tighter draft.");
+    await expect.element(editor).toHaveTextContent("Kept.The agent's tighter draft.");
+    const lit = [...screen.container.querySelectorAll(".studio-outside-edit")];
+    expect(lit.map((block) => block.textContent)).toEqual(["The agent's tighter draft."]);
 
     await userEvent.click(editor);
     await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
     await userEvent.click(page.getByRole("button", { name: "Tighten" }));
 
-    expect(onAgentAction).toHaveBeenCalledWith("tighten", "The agent's *tighter* draft.");
+    expect(onAgentAction).toHaveBeenCalledWith("tighten", "Kept.\n\nThe agent's *tighter* draft.");
   });
 });

@@ -56,6 +56,7 @@ class StudioDocumentSession {
   private readonly coordinator: FileSaveCoordinator;
   private disk: string | null = null;
   private reading = false;
+  private rereadAfter = false;
   private closed = false;
   private dismissFailure: (() => void) | null = null;
 
@@ -115,10 +116,18 @@ class StudioDocumentSession {
 
   /** Reads the disk copy and shows it unless a draft is still waiting to be written. */
   async refresh(): Promise<void> {
-    if (this.reading) return;
+    if (this.reading) {
+      this.rereadAfter = true;
+      return;
+    }
     this.reading = true;
     const read = await readVaultFile(this.vault, this.relativePath);
     this.reading = false;
+    // An edit that landed during the read may not be in it, and nothing else would ask again.
+    if (this.rereadAfter) {
+      this.rereadAfter = false;
+      void this.refresh();
+    }
     if (read._tag === "failed") {
       if (this.state.status !== "loading") return;
       const m = await getMessages();

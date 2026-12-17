@@ -15,7 +15,7 @@ import { cn } from "~/lib/utils";
 
 import { Button } from "../ui/button";
 import type { StudioAgentAction } from "./studioAgent";
-import { STUDIO_EDITOR_EXTENSIONS } from "./studioEditorExtensions";
+import { markOutsideEdit, STUDIO_EDITOR_EXTENSIONS } from "./studioEditorExtensions";
 
 import "./studio.css";
 
@@ -145,7 +145,14 @@ export function StudioEditor(props: {
     if (emitTimer.current !== null) clearTimeout(emitTimer.current);
     emitTimer.current = null;
     unsentDoc.current = null;
+    const before = editor.state.doc;
     editor.commands.setContent(markdownToStudioDoc(markdown) as JSONContent, { emitUpdate: false });
+    const changedAt = markOutsideEdit(editor, before);
+    // Follows the edit only while the writer is not in the page themselves.
+    if (changedAt !== null && !editor.isFocused) {
+      const block = editor.view.nodeDOM(changedAt);
+      if (block instanceof HTMLElement) block.scrollIntoView({ block: "center" });
+    }
   }, [editor, revision, ownRevision, markdown]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- writes the last keystrokes when the editor unmounts inside its debounce

@@ -112,7 +112,11 @@ export function refreshStudioVaultIndex(vault: StudioVaultRef): Promise<void> {
   return vaultIndex(vault).refresh();
 }
 
-export function useStudioVaultIndex(vault: StudioVaultRef): StudioVaultIndexState {
-  const index = vaultIndex(vault);
+const NO_VAULT_STATE: StudioVaultIndexState = { status: "missing", ...EMPTY };
+const NO_VAULT = { subscribe: () => () => {}, getState: () => NO_VAULT_STATE };
+
+/** `null` reads nothing, for a caller that only sometimes needs the vault. */
+export function useStudioVaultIndex(vault: StudioVaultRef | null): StudioVaultIndexState {
+  const index = vault === null ? NO_VAULT : vaultIndex(vault);
   return useSyncExternalStore(index.subscribe, index.getState);
 }
