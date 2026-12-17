@@ -21785,7 +21785,7 @@
   "b8280dcc9dac7ca8": "Title",
   "9cbbf00941766157": "Untitled",
   "d87cd7205da989c1": "Saved",
-  "d89c72fb1f12d6e1": ["Move ", ["draft"], " to a folder"],
+  "02768c63df098a30": ["Actions for ", ["draft"]],
   "064031158ffb297d": "Section name",
   "d5c8fa1b5d3127db": "Folder name",
   "a907be0af8871cad": ["New draft in ", ["folder"]],
@@ -22684,6 +22684,7 @@
   "d7f9f12f742d9e23": "Studio mode",
   "7730024e59f9b994": "Could not set up Studio",
   "2ce1c703660a854f": "Could not start a draft",
+  "cf876fa9fc5f88b1": "Could not delete the draft",
   "8d0c4aad9421c3c0": "Could not start a piece from this entry",
   "8be0e0a5572ce8ca": "Could not start a map",
   "d3f54aef0f5140d6": ["A place to write in ", ["project"]],
@@ -22787,6 +22788,7 @@
   "e22f9b834df2ad1d": "New draft",
   "73f9827db85f05e7": "Move to",
   "440354ef761b49ad": "Drafts",
+  "5e32706b71e59ff6": "Delete draft",
   "052cfecdebf6081d": "New folder",
   "9b20df3e21a3d401": "Rename",
   "b3a3a97673b9b0d3": "Delete section",
@@ -22822,6 +22824,23 @@
   "f8415441f5172c2c": "Drop ideas as cards, pull in journal entries and drafts, draw what leads to what, then hand a cluster to an agent to find the piece in it.",
   "43081204fa3d7380": "New map",
   "7b861d71a3f19fd3": "No drafts yet.",
+  "9a30ba2b161f82ad": [
+    "Delete \"",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "\"?"
+  ],
+  "87600c0ba2fa93d7": [
+    "The draft leaves Studio with its thread, script and assets. Its files are moved to the ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "content/.trash"
+    },
+    " folder of this project, where you can get them back."
+  ],
   "b5d0daf545bd3fc2": "A blank page is waiting",
   "0ab3d237a401abcd": "Start a draft and it is kept as a Markdown file in this project.",
   "5eb2c114b6ededb6": "New draft",

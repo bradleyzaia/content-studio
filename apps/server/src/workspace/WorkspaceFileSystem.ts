@@ -8,6 +8,8 @@ import type {
   FilesystemGetMetadataResult,
   ProjectReadFileInput,
   ProjectReadFileResult,
+  ProjectMoveEntryInput,
+  ProjectMoveEntryResult,
   ProjectWriteFileInput,
   ProjectWriteFileResult,
 } from "@t3tools/contracts";
@@ -77,6 +79,7 @@ export class WorkspaceFileSystemOperationError extends Schema.TaggedError<Worksp
       "close",
       "make-directory",
       "write-file",
+      "move-entry",
     ]),
     cause: Schema.Defect(),
   },
@@ -152,6 +155,15 @@ export class WorkspaceFileSystem extends Context.Service<
       input: ProjectWriteFileInput,
     ) => Effect.Effect<
       ProjectWriteFileResult,
+      | WorkspaceFileSystemError
+      | WorkspacePaths.WorkspacePathOutsideRootError
+      | KnownWorkspaces.UnknownWorkspaceError
+    >;
+    /** Moves a file or folder inside a known workspace, and never onto something that is there. */
+    readonly moveEntry: (
+      input: ProjectMoveEntryInput,
+    ) => Effect.Effect<
+      ProjectMoveEntryResult,
       | WorkspaceFileSystemError
       | WorkspacePaths.WorkspacePathOutsideRootError
       | KnownWorkspaces.UnknownWorkspaceError
@@ -704,7 +716,43 @@ export const make = Effect.gen(function* () {
     return { relativePath: target.relativePath };
   });
 
-  return WorkspaceFileSystem.of({ getMetadata, readFile, writeFile });
+  const moveEntry: WorkspaceFileSystem["Service"]["moveEntry"] = Effect.fn(
+    "WorkspaceFileSystem.moveEntry",
+  )(function* (input) {
+    yield* knownWorkspaces.assertContains(input.cwd);
+    // Both ends pass the checks a write does: inside the workspace, and not in git's folders.
+    const from = yield* resolveWriteTarget({ ...input, contents: "" });
+    const to = yield* resolveWriteTarget({
+      cwd: input.cwd,
+      relativePath: input.toRelativePath,
+      contents: "",
+    });
+    yield* Effect.tryPromise({
+      try: async () => {
+        await NodeFSP.lstat(from.realTargetPath);
+        const taken = await NodeFSP.lstat(to.realTargetPath).then(
+          () => true,
+          () => false,
+        );
+        if (taken) throw new Error(`'${input.toRelativePath}' is already there.`);
+        await NodeFSP.mkdir(path.dirname(to.realTargetPath), { recursive: true });
+        await NodeFSP.rename(from.realTargetPath, to.realTargetPath);
+      },
+      catch: (cause) =>
+        new WorkspaceFileSystemOperationError({
+          workspaceRoot: input.cwd,
+          relativePath: input.relativePath,
+          resolvedPath: from.realTargetPath,
+          operationPath: to.realTargetPath,
+          operation: "move-entry",
+          cause,
+        }),
+    });
+    yield* workspaceEntries.refresh(input.cwd);
+    return { relativePath: to.relativePath };
+  });
+
+  return WorkspaceFileSystem.of({ getMetadata, readFile, writeFile, moveEntry });
 });
 
 export const layer = Layer.effect(WorkspaceFileSystem, make);

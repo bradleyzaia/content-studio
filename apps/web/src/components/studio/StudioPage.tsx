@@ -4,6 +4,7 @@ import type { PieceFile } from "@t3tools/shared/studio/formats";
 import {
   journalDateKeyFromPath,
   journalEntryPath,
+  pieceFolderPath,
   pieceSlugFromPath,
   titleFromMarkdown,
   todayKey,
@@ -37,7 +38,7 @@ import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadc
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { studioExtractPrompt } from "./studioAgent";
 import { isStudioChord } from "./StudioDocument";
-import { patchStudioFrontmatter } from "./studioDocumentSession";
+import { patchStudioFrontmatter, studioDocumentsClosed } from "./studioDocumentSession";
 import { StudioJournal } from "./StudioJournal";
 import { StudioMapMode } from "./StudioMapMode";
 import { StudioPipeline } from "./StudioPipeline";
@@ -48,6 +49,7 @@ import {
   createPiece,
   initVault,
   type StudioVaultRef,
+  trashPiece,
   vaultFailureMessage,
 } from "./studioVault";
 import { refreshStudioVaultIndex, useStudioVaultIndex } from "./studioVaultIndex";
@@ -240,7 +242,13 @@ function StudioWorkspace(props: {
   const ready = index.status === "ready";
   const today = todayKey();
   const day = props.day !== undefined && journalEntryPath(props.day) !== null ? props.day : today;
-  const slug = props.piece ?? index.pieces[0]?.slug ?? null;
+  // A deleted piece leaves the lists at once; its folder moves when its last save has landed.
+  const [trashed, setTrashed] = useState<ReadonlyArray<string>>([]);
+  const pieces = index.pieces.filter((piece) => !trashed.includes(piece.slug));
+  const slug =
+    (props.piece !== undefined && !trashed.includes(props.piece) ? props.piece : undefined) ??
+    pieces[0]?.slug ??
+    null;
 
   const reportFailure = (title: string, result: AtomCommandResult<unknown, unknown>) =>
     toastManager.add({
@@ -276,6 +284,16 @@ function StudioWorkspace(props: {
     setFreshPiece(createdSlug);
     setBrowsing(false);
     props.onOpen({ piece: createdSlug ?? undefined });
+  };
+
+  const deleteDraft = async (target: string) => {
+    setTrashed((current) => [...current, target]);
+    if (props.piece === target) props.onOpen({});
+    await studioDocumentsClosed(vault, pieceFolderPath(target));
+    const failure = await trashPiece(vault, target);
+    if (failure !== null) reportFailure(gt`Could not delete the draft`, failure);
+    await refreshStudioVaultIndex(vault);
+    setTrashed((current) => current.filter((other) => other !== target));
   };
 
   const extract = async (journalPath: string, body: string) => {
@@ -414,7 +432,7 @@ function StudioWorkspace(props: {
       <StudioTalk
         project={project}
         modes={index.talkModes}
-        pieces={index.pieces}
+        pieces={pieces}
         journalDays={index.journalDays}
         today={today}
       />
@@ -427,7 +445,7 @@ function StudioWorkspace(props: {
         vault={vault}
         project={project}
         maps={index.maps}
-        pieces={index.pieces}
+        pieces={pieces}
         journalDays={index.journalDays}
         name={props.map ?? index.maps[0] ?? null}
         browsing={browsing}
@@ -447,7 +465,7 @@ function StudioWorkspace(props: {
     return (
       <StudioPipeline
         vault={vault}
-        pieces={index.pieces}
+        pieces={pieces}
         today={today}
         creating={busy === "draft"}
         onOpen={(next) => props.onOpen({ piece: next })}
@@ -474,7 +492,7 @@ function StudioWorkspace(props: {
     <StudioWrite
       vault={vault}
       project={project}
-      pieces={index.pieces}
+      pieces={pieces}
       folders={index.folders}
       slug={slug}
       format={props.format ?? "essay"}
@@ -492,6 +510,7 @@ function StudioWorkspace(props: {
         }
       }}
       onNewDraft={(folder) => void newDraft(folder)}
+      onDelete={(target) => void deleteDraft(target)}
     />
   );
 }

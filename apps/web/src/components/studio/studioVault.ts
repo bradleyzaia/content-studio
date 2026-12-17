@@ -14,6 +14,7 @@ import {
   mapNameFromPath,
   mapPath,
   newPieceSource,
+  pieceFolderPath,
   pieceIndexPath,
   type PieceMeta,
   type PieceStatus,
@@ -22,6 +23,7 @@ import {
   slugifyTitle,
   STUDIO_VAULT_PATHS,
   type TalkModeMeta,
+  trashedPiecePath,
   uniqueSlug,
   vaultScaffold,
   writeVaultFolders,
@@ -194,6 +196,23 @@ export async function createMap(
   );
   const written = await writeVaultFile(vault, mapPath(name), serializeCanvas(EMPTY_CANVAS));
   return written._tag === "Success" ? { name } : { failure: written };
+}
+
+/** Moves a piece's folder, with every form and asset in it, to the vault's trash. */
+export async function trashPiece(
+  vault: StudioVaultRef,
+  slug: string,
+): Promise<AtomCommandResult<unknown, unknown> | null> {
+  const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
+  const moved = await runAtomCommand(appAtomRegistry, projectEnvironment.moveEntry, {
+    environmentId: vault.environmentId,
+    input: {
+      cwd: vault.cwd,
+      relativePath: pieceFolderPath(slug),
+      toRelativePath: trashedPiecePath(slug, stamp),
+    },
+  });
+  return moved._tag === "Success" ? null : moved;
 }
 
 export interface CreatePieceInput {

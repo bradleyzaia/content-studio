@@ -71,6 +71,7 @@ export function StudioWrite(props: {
   readonly onOpen: (slug: string) => void;
   readonly onFormat: (format: PieceFile) => void;
   readonly onNewDraft: (folder: string | null) => void;
+  readonly onDelete: (slug: string) => void;
 }) {
   const gt = useGT();
   const { vault, slug } = props;
@@ -93,6 +94,7 @@ export function StudioWrite(props: {
           creating={props.creating}
           onOpen={props.onOpen}
           onNewDraft={props.onNewDraft}
+          onDelete={props.onDelete}
         />
       }
     >
