@@ -130,6 +130,13 @@ export function StudioPage() {
                 {projects.map((candidate) => (
                   <SelectItem key={projectKey(candidate)} value={projectKey(candidate)}>
                     {candidate.title}
+                    {projects.some(
+                      (other) => other !== candidate && other.title === candidate.title,
+                    ) ? (
+                      <span className="ms-2 text-xs text-muted-foreground">
+                        {candidate.workspaceRoot}
+                      </span>
+                    ) : null}
                   </SelectItem>
                 ))}
               </SelectPopup>
