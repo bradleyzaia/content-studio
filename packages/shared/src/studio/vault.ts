@@ -2,7 +2,7 @@
 import { joinFrontmatter, patchFrontmatter, type FrontmatterData } from "./frontmatter.ts";
 
 /** Everything Studio owns lives under this folder of a project, as plain files in its Git repo. */
-export const STUDIO_VAULT_ROOT = "content";
+const STUDIO_VAULT_ROOT = "content";
 
 export const STUDIO_VAULT_PATHS = {
   config: `${STUDIO_VAULT_ROOT}/studio.json`,
@@ -25,7 +25,7 @@ export const PIECE_STATUSES = [
 ] as const;
 export type PieceStatus = (typeof PIECE_STATUSES)[number];
 
-export const PIECE_FORMATS = ["essay", "post", "thread", "short-video", "long-video"] as const;
+const PIECE_FORMATS = ["essay", "post", "thread", "short-video", "long-video"] as const;
 export type PieceFormat = (typeof PIECE_FORMATS)[number];
 
 export const JOURNAL_MOODS = ["energized", "focused", "calm", "restless", "drained"] as const;

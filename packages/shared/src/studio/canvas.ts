@@ -173,7 +173,7 @@ export interface CanvasRect extends CanvasPoint {
 }
 
 /** Cards rest on this grid, which keeps a map tidy and its diffs small. */
-export const CANVAS_GRID = 20;
+const CANVAS_GRID = 20;
 
 export const snapToGrid = (value: number) => Math.round(value / CANVAS_GRID) * CANVAS_GRID;
 

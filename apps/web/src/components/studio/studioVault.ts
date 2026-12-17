@@ -99,11 +99,6 @@ const childDirectories = async (vault: StudioVaultRef, directoryPath: string) =>
     .filter((entry) => entry.kind === "directory")
     .map((entry) => entry.path);
 
-/** A project has a vault once Studio's own config file is in it. */
-export async function vaultExists(vault: StudioVaultRef): Promise<boolean> {
-  return (await readVaultFile(vault, STUDIO_VAULT_PATHS.config))._tag === "found";
-}
-
 /** Writes the starter files that are not there yet, and never over one that is. */
 export async function initVault(
   vault: StudioVaultRef,
