@@ -15,6 +15,7 @@ import {
 import { joinFrontmatter, patchFrontmatter, splitFrontmatter } from "./frontmatter.ts";
 import {
   countWords,
+  folderDestinations,
   folderTree,
   journalDateKeyFromPath,
   journalEntryPath,
@@ -126,6 +127,22 @@ describe("studio vault", () => {
     expect(movedFolderPath("Marketing/Launch", "Marketing", null)).toBe("Launch");
     expect(movedFolderPath("Marketing", "Marketing", null)).toBeNull();
     expect(movedFolderPath("Marketing2", "Marketing", "Growth")).toBe("Marketing2");
+
+    const places = ["Marketing", "Marketing/Launch", "Empty", "Notes", "Notes/2026"];
+    expect(folderDestinations(places, "Marketing/Launch", 3)).toEqual([
+      null,
+      "Empty",
+      "Notes",
+      "Notes/2026",
+    ]);
+    expect(folderDestinations(places, "Marketing", 3)).toEqual(["Empty", "Notes"]);
+    expect(folderDestinations(places, "Empty", 2)).toEqual(["Marketing", "Notes"]);
+    expect(folderDestinations([...places, "Notes/Launch"], "Marketing/Launch", 3)).toEqual([
+      null,
+      "Empty",
+      "Notes/2026",
+      "Notes/Launch",
+    ]);
   });
 
   it("ignores frontmatter values outside what Studio writes", () => {
