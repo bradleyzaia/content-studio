@@ -137,6 +137,12 @@ describe("studio vault", () => {
     ]);
     expect(folderDestinations(places, "Marketing", 3)).toEqual(["Empty", "Notes"]);
     expect(folderDestinations(places, "Empty", 2)).toEqual(["Marketing", "Notes"]);
+    expect(folderDestinations([...places, "Notes/Launch"], "Marketing/Launch", 3)).toEqual([
+      null,
+      "Empty",
+      "Notes/2026",
+      "Notes/Launch",
+    ]);
   });
 
   it("ignores frontmatter values outside what Studio writes", () => {

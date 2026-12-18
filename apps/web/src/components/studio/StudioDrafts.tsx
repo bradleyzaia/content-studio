@@ -525,10 +525,12 @@ export function StudioDrafts(props: {
   /** Renames a folder, or with a null `to` takes it away and lifts what it held one level up. */
   const refile = (from: string, to: string | null, last = false) => {
     if (from === to) return;
-    const next = folders.flatMap((path) => movedFolderPath(path, from, to) ?? []);
+    // A move lists every folder shown, so one that only a draft names keeps its place as well.
+    const before = last ? places : folders;
+    const next = before.flatMap((path) => movedFolderPath(path, from, to) ?? []);
     // A moved folder goes after the ones already there, so the folder it went into stays put.
-    const settled = next.filter((path) => folders.includes(path));
-    void list(last ? [...settled, ...next.filter((path) => !folders.includes(path))] : next);
+    const settled = next.filter((path) => before.includes(path));
+    void list(last ? [...settled, ...next.filter((path) => !before.includes(path))] : next);
     file(
       pieces.flatMap((piece) => {
         const folder = movedFolderPath(piece.meta.folder, from, to);
@@ -549,7 +551,10 @@ export function StudioDrafts(props: {
 
   const moveFolder = (path: string, parent: string | null) => {
     if (!folderDestinations(places, path, MAX_FOLDER_DEPTH).includes(parent)) return;
-    if (parent !== null) setFolderCollapsed(`${vaultKey}${parent}`, false);
+    // The menu also offers folders inside closed ones, so every folder above the place opens.
+    (parent?.split("/") ?? []).forEach((_, index, names) =>
+      setFolderCollapsed(`${vaultKey}${names.slice(0, index + 1).join("/")}`, false),
+    );
     refile(path, parent === null ? folderName(path) : `${parent}/${folderName(path)}`, true);
   };
 

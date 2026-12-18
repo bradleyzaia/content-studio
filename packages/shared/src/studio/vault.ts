@@ -125,7 +125,8 @@ const folderDepth = (path: string | null) => (path === null ? 0 : path.split("/"
 
 /**
  * The folders `from` can be moved into, with null for the top of the list: never itself, a folder
- * it holds or the one it is already in, and nowhere that would nest it deeper than `maxDepth`.
+ * it holds or the one it is already in, nowhere that would nest it deeper than `maxDepth`, and
+ * nowhere that has a folder of its name already, which the move would silently merge it into.
  */
 export function folderDestinations(
   folders: ReadonlyArray<string>,
@@ -138,11 +139,13 @@ export function folderDestinations(
       .filter((path) => path.startsWith(`${from}/`))
       .map((path) => folderDepth(path) - folderDepth(from) + 1),
   );
+  const name = folderName(from);
   return [null, ...folders].filter(
     (parent) =>
       parent !== from &&
       parent !== folderParent(from) &&
       !(parent ?? "").startsWith(`${from}/`) &&
+      !folders.includes(parent === null ? name : `${parent}/${name}`) &&
       folderDepth(parent) + height <= maxDepth,
   );
 }
