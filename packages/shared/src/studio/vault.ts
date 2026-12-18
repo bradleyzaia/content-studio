@@ -121,6 +121,32 @@ export function movedFolderPath(
   return to === null ? rest : `${to}/${rest}`;
 }
 
+const folderDepth = (path: string | null) => (path === null ? 0 : path.split("/").length);
+
+/**
+ * The folders `from` can be moved into, with null for the top of the list: never itself, a folder
+ * it holds or the one it is already in, and nowhere that would nest it deeper than `maxDepth`.
+ */
+export function folderDestinations(
+  folders: ReadonlyArray<string>,
+  from: string,
+  maxDepth: number,
+): ReadonlyArray<string | null> {
+  const height = Math.max(
+    1,
+    ...folders
+      .filter((path) => path.startsWith(`${from}/`))
+      .map((path) => folderDepth(path) - folderDepth(from) + 1),
+  );
+  return [null, ...folders].filter(
+    (parent) =>
+      parent !== from &&
+      parent !== folderParent(from) &&
+      !(parent ?? "").startsWith(`${from}/`) &&
+      folderDepth(parent) + height <= maxDepth,
+  );
+}
+
 const configObject = (config: string): Record<string, unknown> => {
   try {
     const parsed: unknown = JSON.parse(config);

@@ -13,6 +13,7 @@ import {
 import { splitFrontmatter } from "@t3tools/shared/studio/frontmatter";
 import {
   type FolderNode,
+  folderDestinations,
   folderName,
   folderParent,
   folderPath,
@@ -26,6 +27,7 @@ import {
   ChevronRightIcon,
   EllipsisIcon,
   FolderIcon,
+  FolderInputIcon,
   FolderPlusIcon,
   PencilIcon,
   PlusIcon,
@@ -55,6 +57,9 @@ import {
   MenuRadioGroup,
   MenuRadioItem,
   MenuSeparator,
+  MenuSub,
+  MenuSubPopup,
+  MenuSubTrigger,
   MenuTrigger,
 } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -74,12 +79,24 @@ import { refreshStudioVaultIndex } from "./studioVaultIndex";
 
 // useSensor keeps options by identity, so these stay outside the component.
 const POINTER_OPTIONS = { activationConstraint: { distance: 6 } };
-/** A section, a folder in it and one more inside that: a deeper one would not fit the list. */
-const MAX_FOLDER_DEPTH = 3;
+/** A section and four folders inside one another: a deeper one would not fit the list. */
+const MAX_FOLDER_DEPTH = 5;
 const INDENT_PX = 12;
 const TOP = "";
 
-const dropId = (path: string) => `folder:${path}`;
+// A folder is dragged and dropped on under one id; a draft is only ever dragged.
+const FOLDER = "folder:";
+const PIECE = "piece:";
+const dropId = (path: string) => `${FOLDER}${path}`;
+const placeLabel = (path: string) => path.replaceAll("/", " / ");
+
+function MoveToLabel() {
+  return <T context="heading above the folders a draft can be moved to">Move to</T>;
+}
+
+function TopOfListLabel() {
+  return <T context="the top of the list of drafts, outside every folder">Drafts</T>;
+}
 
 /** Folders sit inside one another, so the smallest one under the pointer is the one meant. */
 const innermostFolder: CollisionDetection = (args) => {
@@ -178,6 +195,8 @@ interface DraftListProps {
   readonly slug: string | null;
   /** Every folder, outermost first, as the places a draft can be filed. */
   readonly places: ReadonlyArray<string>;
+  /** While a folder is dragged, the places it can be dropped; null while a draft is. */
+  readonly landing: ReadonlyArray<string | null> | null;
   readonly collapsed: ReadonlySet<string>;
   readonly naming: Naming | null;
   readonly creating: boolean;
@@ -187,6 +206,7 @@ interface DraftListProps {
   readonly onNewDraft: (folder: string) => void;
   readonly onNaming: (naming: Naming | null) => void;
   readonly onName: (naming: Naming, name: string) => void;
+  readonly onMoveFolder: (path: string, parent: string | null) => void;
   readonly onDeleteFolder: (path: string) => void;
   readonly onDelete: (piece: VaultPiece) => void;
 }
@@ -194,7 +214,7 @@ interface DraftListProps {
 function DraftRow(props: DraftListProps & { readonly piece: VaultPiece; readonly depth: number }) {
   const gt = useGT();
   const { piece } = props;
-  const { setNodeRef, listeners, isDragging } = useDraggable({ id: piece.slug });
+  const { setNodeRef, listeners, isDragging } = useDraggable({ id: `${PIECE}${piece.slug}` });
   const open = () => props.onOpen(piece.slug);
   return (
     <li
@@ -220,7 +240,7 @@ function DraftRow(props: DraftListProps & { readonly piece: VaultPiece; readonly
             {props.places.length === 0 ? null : (
               <MenuGroup>
                 <MenuGroupLabel>
-                  <T context="heading above the folders a draft can be moved to">Move to</T>
+                  <MoveToLabel />
                 </MenuGroupLabel>
                 <MenuRadioGroup
                   value={piece.meta.folder ?? TOP}
@@ -229,11 +249,11 @@ function DraftRow(props: DraftListProps & { readonly piece: VaultPiece; readonly
                   }
                 >
                   <MenuRadioItem value={TOP} closeOnClick>
-                    <T context="the top of the list of drafts, outside every folder">Drafts</T>
+                    <TopOfListLabel />
                   </MenuRadioItem>
                   {props.places.map((place) => (
                     <MenuRadioItem key={place} value={place} closeOnClick>
-                      {place.replaceAll("/", " / ")}
+                      {placeLabel(place)}
                     </MenuRadioItem>
                   ))}
                 </MenuRadioGroup>
@@ -261,6 +281,13 @@ function FolderBlock(
   const { node, depth, ...shared } = props;
   const { naming } = props;
   const { setNodeRef, isOver } = useDroppable({ id: dropId(node.path) });
+  const {
+    setNodeRef: setDragRef,
+    listeners: dragListeners,
+    isDragging,
+  } = useDraggable({ id: dropId(node.path) });
+  const destinations = folderDestinations(props.places, node.path, MAX_FOLDER_DEPTH);
+  const accepts = props.landing === null || props.landing.includes(node.path);
   const name = folderName(node.path);
   const section = depth === 0;
   const open = !props.collapsed.has(node.path);
@@ -270,8 +297,12 @@ function FolderBlock(
   return (
     <li
       ref={setNodeRef}
-      data-over={isOver ? "" : undefined}
-      className={cn("rounded-md data-over:bg-accent/60", section && "mt-2")}
+      data-over={isOver && accepts ? "" : undefined}
+      className={cn(
+        "rounded-md data-over:bg-accent/60",
+        section && "mt-2",
+        isDragging && "opacity-40",
+      )}
     >
       {naming?.kind === "rename" && naming.path === node.path ? (
         <FolderNameInput
@@ -283,8 +314,10 @@ function FolderBlock(
         />
       ) : (
         <div
+          ref={setDragRef}
           className="group/folder flex h-8 items-center gap-0.5 pe-1"
           style={{ paddingInlineStart: 4 + depth * INDENT_PX }}
+          {...dragListeners}
         >
           <button
             type="button"
@@ -334,6 +367,24 @@ function FolderBlock(
                   <PencilIcon />
                   <T>Rename</T>
                 </MenuItem>
+                {destinations.length === 0 ? null : (
+                  <MenuSub>
+                    <MenuSubTrigger>
+                      <FolderInputIcon />
+                      <MoveToLabel />
+                    </MenuSubTrigger>
+                    <MenuSubPopup>
+                      {destinations.map((place) => (
+                        <MenuItem
+                          key={place ?? TOP}
+                          onClick={() => props.onMoveFolder(node.path, place)}
+                        >
+                          {place === null ? <TopOfListLabel /> : placeLabel(place)}
+                        </MenuItem>
+                      ))}
+                    </MenuSubPopup>
+                  </MenuSub>
+                )}
                 <MenuItem onClick={() => props.onDeleteFolder(node.path)}>
                   <Trash2Icon />
                   {section ? <T>Delete section</T> : <T>Delete folder</T>}
@@ -381,13 +432,13 @@ function FolderBlock(
   );
 }
 
-/** The whole list: a draft dropped outside every folder is filed at the top. */
-function TopOfList(props: { readonly children: ReactNode }) {
+/** The whole list: a draft or a folder dropped outside every folder goes to the top. */
+function TopOfList(props: { readonly accepts: boolean; readonly children: ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: dropId(TOP) });
   return (
     <div
       ref={setNodeRef}
-      data-over={isOver ? "" : undefined}
+      data-over={isOver && props.accepts ? "" : undefined}
       className="flex min-h-full flex-col data-over:bg-accent/30"
     >
       {props.children}
@@ -437,7 +488,12 @@ export function StudioDrafts(props: {
   const collapsed = new Set(
     collapsedKeys.flatMap((key) => (key.startsWith(vaultKey) ? key.slice(vaultKey.length) : [])),
   );
-  const dragged = dragging === null ? null : pieces.find((piece) => piece.slug === dragging);
+  const moving = dragging?.startsWith(FOLDER) ? dragging.slice(FOLDER.length) : null;
+  const landing = moving === null ? null : folderDestinations(places, moving, MAX_FOLDER_DEPTH);
+  const draggedPiece = dragging?.startsWith(PIECE)
+    ? pieces.find((piece) => piece.slug === dragging.slice(PIECE.length))
+    : undefined;
+  const draggedLabel = draggedPiece?.meta.title ?? (moving === null ? null : folderName(moving));
 
   const file = (
     moves: ReadonlyArray<{ readonly slug: string; readonly folder: string | null }>,
@@ -467,9 +523,12 @@ export function StudioDrafts(props: {
   };
 
   /** Renames a folder, or with a null `to` takes it away and lifts what it held one level up. */
-  const refile = (from: string, to: string | null) => {
+  const refile = (from: string, to: string | null, last = false) => {
     if (from === to) return;
-    void list(folders.flatMap((path) => movedFolderPath(path, from, to) ?? []));
+    const next = folders.flatMap((path) => movedFolderPath(path, from, to) ?? []);
+    // A moved folder goes after the ones already there, so the folder it went into stays put.
+    const settled = next.filter((path) => folders.includes(path));
+    void list(last ? [...settled, ...next.filter((path) => !folders.includes(path))] : next);
     file(
       pieces.flatMap((piece) => {
         const folder = movedFolderPath(piece.meta.folder, from, to);
@@ -488,12 +547,23 @@ export function StudioDrafts(props: {
     else if (!places.includes(path)) void list([...folders, path]);
   };
 
+  const moveFolder = (path: string, parent: string | null) => {
+    if (!folderDestinations(places, path, MAX_FOLDER_DEPTH).includes(parent)) return;
+    if (parent !== null) setFolderCollapsed(`${vaultKey}${parent}`, false);
+    refile(path, parent === null ? folderName(path) : `${parent}/${folderName(path)}`, true);
+  };
+
   const onDragEnd = (event: DragEndEvent) => {
     setDragging(null);
     if (event.over === null) return;
-    const target = String(event.over.id).slice(dropId(TOP).length);
+    const target = String(event.over.id).slice(FOLDER.length);
     const folder = target === TOP ? null : target;
-    const piece = pieces.find((candidate) => candidate.slug === String(event.active.id));
+    const active = String(event.active.id);
+    if (active.startsWith(FOLDER)) {
+      moveFolder(active.slice(FOLDER.length), folder);
+      return;
+    }
+    const piece = pieces.find((candidate) => candidate.slug === active.slice(PIECE.length));
     if (piece && piece.meta.folder !== folder) file([{ slug: piece.slug, folder }]);
   };
 
@@ -501,6 +571,7 @@ export function StudioDrafts(props: {
     vault,
     slug: props.slug,
     places,
+    landing,
     collapsed,
     naming,
     creating: props.creating,
@@ -518,6 +589,7 @@ export function StudioDrafts(props: {
       setNaming(next);
     },
     onName: name,
+    onMoveFolder: moveFolder,
     onDeleteFolder: (path) => refile(path, folderParent(path)),
     onDelete: setDeleting,
   };
@@ -531,7 +603,7 @@ export function StudioDrafts(props: {
       onDragCancel={() => setDragging(null)}
       onDragEnd={onDragEnd}
     >
-      <TopOfList>
+      <TopOfList accepts={landing === null || landing.includes(null)}>
         <StudioRailHeading
           action={
             <span className="flex">
@@ -596,11 +668,11 @@ export function StudioDrafts(props: {
         )}
       </TopOfList>
       <DragOverlay dropAnimation={null}>
-        {dragged ? (
+        {draggedLabel === null ? null : (
           <div className="w-fit max-w-full cursor-grabbing truncate rounded-md border bg-popover px-2.5 py-1.5 text-sm font-medium text-popover-foreground shadow-lg">
-            {dragged.meta.title}
+            {draggedLabel}
           </div>
-        ) : null}
+        )}
       </DragOverlay>
       <AlertDialog
         open={deleting !== null}
